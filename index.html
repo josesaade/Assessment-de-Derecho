@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Caso Revivir · ¿Tú qué harías?</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1d2b53;--scr:#f4f0e0;--ink:#1a1a2e;--gold:#ffcc33;--grn:#3fa36b}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif;display:flex;justify-content:center;padding:14px}
+.px{font-family:'Press Start 2P',monospace}
+.gb{width:100%;max-width:520px;background:var(--scr);border:4px solid var(--ink);border-radius:14px;box-shadow:0 6px 0 #0d1530;padding:18px;min-height:calc(100vh - 28px);display:flex;flex-direction:column}
+.v{display:none;flex:1;flex-direction:column;gap:14px}.v.on{display:flex}
+h1{font-size:18px;line-height:1.6;margin:0}h2{font-size:12px;line-height:1.8;margin:0}
+.box{background:#fff;border:4px solid var(--ink);border-radius:8px;padding:14px;position:relative}
+.box.tap:after{content:'▼';position:absolute;right:10px;bottom:4px;font-size:12px;animation:b 1s infinite}@keyframes b{50%{opacity:0}}
+input,textarea{width:100%;font:inherit;border:4px solid var(--ink);border-radius:8px;padding:12px;background:#fff}
+textarea{min-height:70px;font-size:15px}
+button{font-family:'Press Start 2P',monospace;font-size:11px;line-height:1.6;cursor:pointer;border:4px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink);padding:14px;box-shadow:0 4px 0 var(--ink);text-align:left}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}button:disabled{opacity:.4}
+button:focus-visible{outline:3px solid #e4404f;outline-offset:2px}
+.go{background:var(--gold);text-align:center;margin-top:auto}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.role{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:10px 6px;font-size:9px}
+.role.sel{background:var(--gold)}
+.role img{height:110px;width:auto}
+.op{font-family:system-ui,sans-serif;font-size:16px;font-weight:600}.op.sel{background:var(--gold)}
+.bar{height:12px;border:3px solid var(--ink);border-radius:6px;background:#fff;overflow:hidden}.bar i{display:block;height:100%;background:var(--grn);transition:width .3s}
+.who{display:flex;align-items:center;gap:10px}.who img{height:56px;width:auto}
+.hero{display:flex;justify-content:center;gap:6px;align-items:flex-end}.hero img{height:84px}
+.lens{font-size:15px;color:#3b3b5c;font-style:italic}
+.mut{font-size:14px;color:#555}
+.ans{border-left:8px solid var(--grn)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="gb">
+
+<section class="v on" id="v-start">
+  <h1 class="px">CASO<br>REVIVIR</h1>
+  <div class="hero"><img src="preinscrito.png" alt=""><img src="preinscrita.png" alt=""><img src="madre.png" alt=""><img src="padre.png" alt=""></div>
+  <div class="box tap">¡Hola! Bienvenido a la Facultad de Derecho. Hoy vas a ponerte en los zapatos de quien tiene que decidir un caso de la vida real.</div>
+  <label class="px" for="nombre" style="font-size:11px">¿CÓMO TE LLAMAS?</label>
+  <input id="nombre" maxlength="40" autocomplete="given-name" placeholder="Escribe tu nombre">
+  <button class="go" id="b-name">SIGUIENTE ▶</button>
+</section>
+
+<section class="v" id="v-role">
+  <h2 class="px" id="hola"></h2>
+  <div class="roles" id="roles"></div>
+  <div class="box" id="role-msg">Elige tu personaje.</div>
+  <button class="go" id="b-role" disabled>SIGUIENTE ▶</button>
+</section>
+
+<section class="v" id="v-case">
+  <div class="who"><img class="me" alt=""><h2 class="px">EL CASO</h2></div>
+  <div class="box tap" id="story" role="button" tabindex="0" aria-live="polite"></div>
+  <div class="mut" id="story-n"></div>
+  <button class="go" id="b-story">CONTINUAR ▶</button>
+</section>
+
+<section class="v" id="v-q">
+  <div class="who"><img class="me" alt=""><div style="flex:1"><div class="px" style="font-size:10px" id="q-n"></div><div class="bar"><i id="q-bar"></i></div></div></div>
+  <h2 class="px" id="q-t" style="font-size:11px;color:#8a2b38"></h2>
+  <div class="box"><div class="lens" id="q-lens"></div><div id="q-q" style="font-weight:700;margin-top:6px"></div></div>
+  <div id="q-ops" style="display:flex;flex-direction:column;gap:10px"></div>
+  <textarea id="q-why" placeholder="¿Por qué? (opcional)" maxlength="400"></textarea>
+  <button class="go" id="b-q" disabled>RESPONDER ▶</button>
+</section>
+
+<section class="v" id="v-exp">
+  <h2 class="px" style="font-size:11px">LO QUE DIRÍA EL DERECHO</h2>
+  <div class="box ans" id="exp"></div>
+  <button class="go" id="b-exp">SIGUIENTE ▶</button>
+</section>
+
+<section class="v" id="v-end">
+  <div class="who"><img class="me" alt=""><h2 class="px">¡GRACIAS!</h2></div>
+  <div class="box" id="end-msg">Enviando tus respuestas…</div>
+  <button class="go" id="b-retry" hidden>REINTENTAR ENVÍO</button>
+  <div class="box mut">Mira la pantalla principal: vamos a comentar lo que respondió la sala.<br><br>Este caso toca temas sensibles. Si tú o alguien cercano necesita apoyo emocional en Colombia: línea 192, opción 4. En emergencias: 123.</div>
+</section>
+</div>
+
+<script src="config.js"></script>
+<script src="caso.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SESION=(new URLSearchParams(location.search).get('s')||'demo').slice(0,40);
+const K='revivir_v2_'+SESION;
+let S={nombre:'',rol:'',r:[],j:[],step:'start',i:0,s:0,sent:false};
+try{Object.assign(S,JSON.parse(localStorage.getItem(K))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const role=()=>ROLES.find(r=>r.id===S.rol);
+
+// Roles
+ROLES.forEach(r=>{const b=document.createElement('button');b.className='role';b.dataset.r=r.id;
+ b.innerHTML=`<img src="${r.img}" alt=""><span>${r.id.toUpperCase()}</span>`;
+ b.onclick=()=>{S.rol=r.id;save();document.querySelectorAll('.role').forEach(x=>x.classList.toggle('sel',x===b));$('role-msg').textContent=r.txt;$('b-role').disabled=false};
+ $('roles').appendChild(b)});
+
+function show(v){document.querySelectorAll('.v').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));S.step=v;save();scrollTo(0,0);
+ if(role())document.querySelectorAll('img.me').forEach(m=>m.src=role().img);
+ if(v==='role')$('hola').textContent=`¡HOLA, ${S.nombre.toUpperCase()}! ¿QUIÉN ERES?`;
+ if(v==='case')story();if(v==='q')quest();if(v==='end')send()}
+
+$('nombre').value=S.nombre;
+$('b-name').onclick=()=>{const n=$('nombre').value.trim();if(!n){$('nombre').focus();return}S.nombre=n;show('role')};
+$('nombre').onkeydown=e=>{if(e.key==='Enter')$('b-name').click()};
+$('b-role').onclick=()=>{S.s=0;show('case')};
+
+let tw;function story(){const t=STORY[S.s];$('story-n').textContent=`${S.s+1} / ${STORY.length}`;clearInterval(tw);
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches){$('story').textContent=t;return}
+ let k=0;$('story').textContent='';tw=setInterval(()=>{$('story').textContent=t.slice(0,++k);if(k>=t.length)clearInterval(tw)},18)}
+function nextStory(){const t=STORY[S.s];if($('story').textContent.length<t.length){clearInterval(tw);$('story').textContent=t;return}
+ if(S.s<STORY.length-1){S.s++;save();story()}else{S.i=0;show('q')}}
+$('b-story').onclick=nextStory;$('story').onclick=nextStory;$('story').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();nextStory()}};
+
+let pick=-1;
+function quest(){const q=Q[S.i];pick=-1;$('q-n').textContent=`PREGUNTA ${S.i+1}/${Q.length}`;$('q-bar').style.width=(S.i/Q.length*100)+'%';
+ $('q-t').textContent=q.t;$('q-lens').textContent=role()?LENS[role().grupo]:'';$('q-q').textContent=q.q;$('q-why').value=S.j[S.i]||'';$('b-q').disabled=true;
+ const box=$('q-ops');box.innerHTML='';q.o.forEach((o,k)=>{const b=document.createElement('button');b.className='op';b.textContent=o;
+  b.onclick=()=>{pick=k;[...box.children].forEach((x,m)=>x.classList.toggle('sel',m===k));$('b-q').disabled=false};box.appendChild(b)})}
+$('b-q').onclick=()=>{if(pick<0)return;S.r[S.i]=pick;S.j[S.i]=$('q-why').value.trim();save();
+ const q=Q[S.i];$('exp').innerHTML=(q.c<0?'':(pick===q.c?'<b>¡Bien pensado!</b><br>':'<b>Interesante.</b> Mira cómo lo ve la ley:<br>'))+q.e;show('exp')};
+$('b-exp').onclick=()=>{if(S.i<Q.length-1){S.i++;show('q')}else show('end')};
+
+// Envío a Supabase
+let sending=false;
+async function send(){if(sending)return;$('b-retry').hidden=true;
+ if(S.sent){$('end-msg').textContent=`${S.nombre}, tus respuestas ya quedaron guardadas. ✔`;return}
+ sending=true;$('end-msg').textContent='Enviando tus respuestas…';
+ const row={sesion:SESION,nombre:S.nombre,rol:S.rol};
+ Q.forEach((_,k)=>{row['p'+(k+1)]=S.r[k]??null;row['j'+(k+1)]=S.j[k]||null});
+ try{if(!window.supabase)throw new Error('sin conexión');
+  const db=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false}});
+  const {error}=await db.from(SB_TABLE).insert(row);if(error)throw error;
+  S.sent=true;save();$('end-msg').textContent=`${S.nombre}, tus respuestas quedaron guardadas. ✔`}
+ catch(e){console.error(e);$('end-msg').textContent='No pudimos enviar tus respuestas. Revisa tu conexión y toca «Reintentar».';$('b-retry').hidden=false}
+ sending=false}
+$('b-retry').onclick=send;
+
+if(S.rol)document.querySelector(`.role[data-r="${S.rol}"]`)?.click();
+show(S.step==='exp'?'q':S.step);
+</script>
+</body></html>
