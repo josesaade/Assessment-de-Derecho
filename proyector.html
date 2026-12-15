@@ -41,7 +41,10 @@ nav .st{font-size:13px;opacity:.75}
 #v-an{flex-direction:column;gap:16px}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
 .kpi b{display:block;font:24px/1.3 'Press Start 2P',monospace;margin-top:6px}.kpi span{font-size:14px;color:#555}
-.row2{display:grid;grid-template-columns:1fr 1.4fr;gap:14px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{font:10px/1.6 'Press Start 2P',monospace;padding:10px 12px;border:4px solid var(--ink);border-radius:8px;background:var(--scr);cursor:pointer;border-top:8px solid var(--c,var(--ink))}.tabs button.on{background:var(--gold)}
+.verd .big{font:15px/1.6 'Press Start 2P',monospace;margin:6px 0 12px}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;color:#fff;background:var(--c)}
 .h{font:11px/1.6 'Press Start 2P',monospace;margin:0 0 10px;color:#8a2b38}
 .rl{display:grid;grid-template-columns:44px 1fr 48px;gap:8px;align-items:center;margin:6px 0;font-size:15px}.rl img{height:44px;justify-self:center}
 .track{height:18px;background:#e2dccb;border:3px solid var(--ink);border-radius:6px;overflow:hidden}.track i{display:block;height:100%;transition:width .6s}
@@ -59,21 +62,22 @@ nav .st{font-size:13px;opacity:.75}
 .why div{background:#fff;border:3px solid var(--ink);border-radius:8px;padding:10px;font-size:15px}
 .why small{display:block;color:#666;font-size:12px;margin-bottom:3px}
 .empty{color:#666;font-style:italic}
-@media (max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.row2,.qs,.why{grid-template-columns:1fr}}
+@media (max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.row3,.qs,.why{grid-template-columns:1fr}}
 </style>
 <section class="v" id="v-an">
   <div class="kpis">
     <div class="card kpi"><span>Participantes</span><b id="k-n">0</b></div>
     <div class="card kpi"><span>Coinciden con la ley</span><b id="k-avg">—</b></div>
-    <div class="card kpi"><span>Pregunta más dividida</span><b id="k-div" style="font-size:16px">—</b></div>
-    <div class="card kpi"><span>Mayor diferencia preinscritos vs. familias</span><b id="k-gap" style="font-size:16px">—</b></div>
+    <div class="card kpi"><span>Tema más dividido</span><b id="k-div" style="font-size:15px">—</b></div>
+    <div class="card kpi"><span>Mayor diferencia preinscritos vs. familias</span><b id="k-gap" style="font-size:15px">—</b></div>
   </div>
-  <div class="row2">
+  <div class="row3">
     <div class="card"><h3 class="h">¿QUIÉNES RESPONDIERON?</h3><div id="roles"></div></div>
-    <div class="card"><h3 class="h">ACIERTOS POR PERSONA (DE 5)</h3><div class="hist" id="hist"></div>
-      <div class="mut" style="font-size:13px;color:#555">La pregunta 5 (pruebas) es abierta y no cuenta como acierto.</div></div>
+    <div class="card"><h3 class="h">PAPELES · % QUE COINCIDE CON LA LEY</h3><div id="papeles"></div></div>
+    <div class="card verd"><h3 class="h">⚖️ VEREDICTO DE LOS JUECES</h3><div id="verd"></div></div>
   </div>
-  <div class="legend"><span><i style="background:var(--gold)"></i>Toda la sala</span><span><i style="background:var(--est)"></i>Preinscritos</span><span><i style="background:var(--fam)"></i>Familias</span><span>✔ Respuesta sugerida</span></div>
+  <div class="tabs" id="ptabs"></div>
+  <div class="legend" id="legend"></div>
   <div class="qs" id="qs"></div>
   <div class="card"><h3 class="h">ASÍ RAZONÓ LA SALA</h3><div class="why" id="why"></div></div>
 </section>
@@ -119,43 +123,62 @@ $('vid').onerror=()=>{$('vid').hidden=true;$('novid').hidden=false};
 
 // Datos
 const grp=r=>(ROLES.find(x=>x.id===r.rol)||{}).grupo;
-const graded=Q.map((q,i)=>i).filter(i=>Q[i].c>=0);
-const score=r=>graded.reduce((s,i)=>s+(r['p'+(i+1)]===Q[i].c?1:0),0);
+const PP=id=>PAPELES.find(p=>p.id===id)||{};
+const val=(r,i)=>r['p'+(i+1)];
+const hit=(r,i)=>{const q=Q[i].p[r.papel];return q&&q.c>=0&&val(r,i)===q.c};
+const gradable=(r,i)=>{const q=Q[i].p[r.papel];return q&&q.c>=0&&val(r,i)!=null};
+const rate=(rs,i)=>{const g=rs.filter(r=>gradable(r,i));return g.length?g.filter(r=>hit(r,i)).length/g.length:null};
+const rateAll=rs=>{let a=0,b=0;rs.forEach(r=>Q.forEach((_,i)=>{if(gradable(r,i)){b++;if(hit(r,i))a++}}));return b?a/b:null};
+const bar=(w,c)=>`<div class="track"><i style="width:${Math.round(w)}%;background:${c}"></i></div>`;
+let ROWS=[],TAB='Todos';
 
-function render(rows){
+function tabs(){$('ptabs').innerHTML=['Todos',...PAPELES.map(p=>p.id)].map(t=>{const p=PP(t);
+  return `<button data-t="${t}" class="${t===TAB?'on':''}" style="--c:${p.color||'var(--ink)'}">${p.ico||'👥'} ${t.toUpperCase()}</button>`}).join('');
+ $('ptabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;render(ROWS)})}
+
+function render(rows){ROWS=rows;tabs();
  const n=rows.length;$('k-n').textContent=n;$('live').textContent=n+(n===1?' RESPUESTA':' RESPUESTAS');
- // Roles
+ const ra=rateAll(rows);$('k-avg').textContent=ra==null?'—':Math.round(ra*100)+'%';
  $('roles').innerHTML=ROLES.map(r=>{const c=rows.filter(x=>x.rol===r.id).length;
-  return `<div class="rl"><img src="${r.img}" alt=""><div><div style="font-size:14px">${r.id}</div><div class="track"><i style="width:${pct(c,n)}%;background:${r.grupo==='est'?'var(--est)':'var(--fam)'}"></i></div></div><b>${c}</b></div>`}).join('');
- // Aciertos
- const sc=rows.map(score),max=graded.length,hc=Array(max+1).fill(0);sc.forEach(s=>hc[s]++);const top=Math.max(1,...hc);
- $('hist').innerHTML=hc.map((c,k)=>`<div><span>${c}</span><i style="height:${c/top*100}%"></i><b>${k}</b></div>`).join('');
- $('k-avg').textContent=n?Math.round(sc.reduce((a,b)=>a+b,0)/n/max*100)+'%':'—';
- // Preguntas
- const est=rows.filter(r=>grp(r)==='est'),fam=rows.filter(r=>grp(r)==='fam');
- let div=null,gap=null;
- $('qs').innerHTML=Q.map((q,i)=>{const key='p'+(i+1);const ans=rows.filter(r=>r[key]!=null);const t=ans.length;
-  const cnt=q.o.map((_,k)=>ans.filter(r=>r[key]===k).length);
-  const ce=q.o.map((_,k)=>est.filter(r=>r[key]===k).length),cf=q.o.map((_,k)=>fam.filter(r=>r[key]===k).length);
-  const te=ce.reduce((a,b)=>a+b,0),tf=cf.reduce((a,b)=>a+b,0);
-  if(t){const m=Math.max(...cnt)/t;if(!div||m<div.m)div={m,i}}
-  if(te&&tf){const g=Math.max(...q.o.map((_,k)=>Math.abs(ce[k]/te-cf[k]/tf)));if(!gap||g>gap.g)gap={g,i}}
-  return `<div class="card qc"><h3 class="h">${i+1}. ${esc(q.t)}</h3><div class="qq">${esc(q.q)}</div>`+
-   q.o.map((o,k)=>`<div class="opt${q.c===k?' ok':''}"><div class="lab"><span>${esc(o)}</span><b>${pct(cnt[k],t)}%</b></div>
-    <div class="track"><i style="width:${pct(cnt[k],t)}%;background:var(--gold)"></i></div>
-    <div class="split"><div class="track"><i style="width:${pct(ce[k],te)}%;background:var(--est)"></i></div><div class="track"><i style="width:${pct(cf[k],tf)}%;background:var(--fam)"></i></div></div></div>`).join('')+
-   `<div style="font-size:12px;color:#666;margin-top:6px">${t} respuestas</div></div>`}).join('');
- $('k-div').textContent=div?`${div.i+1}. ${Q[div.i].corto} (${Math.round(div.m*100)}% en la mayoría)`:'—';
+  return `<div class="rl"><img src="${r.img}" alt=""><div><div style="font-size:14px">${r.id}</div>${bar(pct(c,n),r.grupo==='est'?'var(--est)':'var(--fam)')}</div><b>${c}</b></div>`}).join('');
+ $('papeles').innerHTML=PAPELES.map(p=>{const rs=rows.filter(x=>x.papel===p.id),r=rateAll(rs);
+  return `<div class="rl" style="grid-template-columns:44px 1fr 64px"><span style="font-size:30px;justify-self:center">${p.ico}</span><div><div style="font-size:14px">${p.id} · ${rs.length} ${rs.length===1?'persona':'personas'}</div>${bar(r==null?0:r*100,p.color)}</div><b>${r==null?'—':Math.round(r*100)+'%'}</b></div>`}).join('');
+ // Veredicto: decisión final de los jueces
+ const jz=rows.filter(r=>r.papel==='Juez'&&val(r,5)!=null),qj=Q[5].p['Juez'];
+ if(jz.length){const c=qj.o.map((_,k)=>jz.filter(r=>val(r,5)===k).length),m=c.indexOf(Math.max(...c));
+  $('verd').innerHTML=`<div class="big">${esc(qj.o[m]).toUpperCase()}</div>`+qj.o.map((o,k)=>`<div class="opt"><div class="lab"><span>${esc(o)}</span><b>${c[k]}</b></div>${bar(pct(c[k],jz.length),'var(--gold)')}</div>`).join('')+`<div style="font-size:12px;color:#666">${jz.length} jueces votaron</div>`}
+ else $('verd').innerHTML='<p class="empty">Aún no ha votado ningún juez.</p>';
+ // Temas más dividido y brecha
+ let div=null,gap=null;const est=rows.filter(r=>grp(r)==='est'),fam=rows.filter(r=>grp(r)==='fam');
+ Q.forEach((q,i)=>{const r=rate(rows,i);if(r!=null&&(!div||r<div.r))div={r,i};
+  const a=rate(est,i),b=rate(fam,i);if(a!=null&&b!=null&&(!gap||Math.abs(a-b)>gap.g))gap={g:Math.abs(a-b),i}});
+ $('k-div').textContent=div?`${div.i+1}. ${Q[div.i].corto} (${Math.round(div.r*100)}% coincide)`:'—';
  $('k-gap').textContent=gap?`${gap.i+1}. ${Q[gap.i].corto} (${Math.round(gap.g*100)} puntos)`:'—';
- // Justificaciones recientes
- const w=[];[...rows].reverse().forEach(r=>Q.forEach((q,i)=>{const j=r['j'+(i+1)];if(j&&w.length<8)w.push({r,i,j})}));
- $('why').innerHTML=w.length?w.map(x=>`<div><small>${esc(x.r.nombre.split(' ')[0])} · ${esc(x.r.rol)} · P${x.i+1} ${esc(Q[x.i].corto)}</small>${esc(x.j)}</div>`).join(''):'<p class="empty">Aún no hay justificaciones escritas.</p>';
+ // Tarjetas por tema
+ if(TAB==='Todos'){
+  $('legend').innerHTML='<span>Barras: % de cada papel que eligió la respuesta sugerida. Tema 5: respuesta más elegida.</span>';
+  $('qs').innerHTML=Q.map((q,i)=>`<div class="card qc"><h3 class="h">${i+1}. ${esc(q.t)}</h3>`+PAPELES.map(p=>{
+    const rs=rows.filter(r=>r.papel===p.id&&val(r,i)!=null),pq=q.p[p.id];let w=0,txt='—';
+    if(rs.length){if(pq.c>=0){w=pct(rs.filter(r=>val(r,i)===pq.c).length,rs.length);txt=w+'%'}
+     else{const c=pq.o.map((_,k)=>rs.filter(r=>val(r,i)===k).length),m=c.indexOf(Math.max(...c));w=pct(c[m],rs.length);txt=esc(pq.o[m].split(':')[0])+' · '+w+'%'}}
+    return `<div class="opt"><div class="lab"><span>${p.ico} ${p.id}</span><b style="font-weight:600">${txt}</b></div>${bar(w,p.color)}</div>`}).join('')+`</div>`).join('');
+ }else{
+  const p=PP(TAB),rp=rows.filter(r=>r.papel===TAB),e2=rp.filter(r=>grp(r)==='est'),f2=rp.filter(r=>grp(r)==='fam');
+  $('legend').innerHTML=`<span><i style="background:${p.color}"></i>${TAB}: todos</span><span><i style="background:var(--est)"></i>Preinscritos</span><span><i style="background:var(--fam)"></i>Familias</span><span>✔ Respuesta sugerida</span>`;
+  $('qs').innerHTML=Q.map((q,i)=>{const pq=q.p[TAB],k_=r=>val(r,i);const t=rp.filter(r=>k_(r)!=null).length,te=e2.filter(r=>k_(r)!=null).length,tf=f2.filter(r=>k_(r)!=null).length;
+   return `<div class="card qc"><h3 class="h">${i+1}. ${esc(q.t)}</h3><div class="qq">${esc(pq.q)}</div>`+pq.o.map((o,k)=>{const c=rp.filter(r=>k_(r)===k).length;
+    return `<div class="opt${pq.c===k?' ok':''}"><div class="lab"><span>${esc(o)}</span><b>${pct(c,t)}%</b></div>${bar(pct(c,t),p.color)}
+     <div class="split">${bar(pct(e2.filter(r=>k_(r)===k).length,te),'var(--est)')}${bar(pct(f2.filter(r=>k_(r)===k).length,tf),'var(--fam)')}</div></div>`}).join('')+`<div style="font-size:12px;color:#666;margin-top:6px">${t} respuestas</div></div>`}).join('')}
+ // Justificaciones
+ const w=[];[...rows].reverse().forEach(r=>Q.forEach((q,i)=>{const j=r['j'+(i+1)];if(j&&w.length<8&&(TAB==='Todos'||r.papel===TAB))w.push({r,i,j})}));
+ $('why').innerHTML=w.length?w.map(x=>`<div><small>${esc(String(x.r.nombre).split(' ')[0])} · ${esc(x.r.rol)} · ${PP(x.r.papel).ico||''} ${esc(x.r.papel||'')} · ${esc(Q[x.i].corto)}</small>${esc(x.j)}</div>`).join(''):'<p class="empty">Aún no hay justificaciones escritas.</p>';
 }
 
 // Datos de ejemplo (?demo) para ensayar sin público
-function fake(){const names=['Ana','Luis','Sofía','Carlos','Valentina','Andrés','Camila','Jorge','Daniela','Mateo','Paula','Diego','Laura','Felipe','Mariana','Sergio','Juliana','Tomás'];
- const js=['Si se pusieron de acuerdo, los dos son culpables.','Tenía que protegerlo, para eso le pagan.','Uno confía en estos centros con los ojos cerrados.','El chat demuestra que sabían lo que hacían.','Abusaron de alguien que no se podía defender.','Él decidió, pero lo empujaron a decidir.'];
- return names.map((nm,k)=>{const r={nombre:nm,rol:ROLES[k%4].id};Q.forEach((q,i)=>{const x=Math.random();r['p'+(i+1)]=x<.62?Math.max(q.c,0):x<.85?1:2;r['j'+(i+1)]=Math.random()<.15?js[(k+i)%js.length]:null});return r})}
+let FAKE=null;
+function fake(){if(FAKE)return FAKE;const names=['Ana','Luis','Sofía','Carlos','Valentina','Andrés','Camila','Jorge','Daniela','Mateo','Paula','Diego','Laura','Felipe','Mariana','Sergio','Juliana','Tomás','Isabella','Samuel'];
+ const js=['Si se pusieron de acuerdo, los dos son culpables.','Tenía que protegerlo, para eso le pagan.','Uno confía en estos centros con los ojos cerrados.','El chat demuestra que sabían lo que hacían.','Abusaron de alguien que no se podía defender.','Hay que probar que la presión fue la causa.'];
+ return FAKE=names.map((nm,k)=>{const r={nombre:nm,rol:ROLES[k%4].id,papel:PAPELES[(k*3+1)%4].id};Q.forEach((q,i)=>{const c=q.p[r.papel].c,x=Math.random();r['p'+(i+1)]=x<.6?Math.max(c,0):x<.85?1:2;r['j'+(i+1)]=Math.random()<.15?js[(k+i)%js.length]:null});return r})}
 
 let db=null;
 async function load(){
