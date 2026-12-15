@@ -1,29 +1,36 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Caso Revivir · ¿Tú qué harías?</title>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#1d2b53;--scr:#f4f0e0;--ink:#1a1a2e;--gold:#ffcc33;--grn:#3fa36b}
+/* Dirección C · Sala Pixel — rojo CUC */
+:root{--bg:#c40912;--deep:#5e0409;--red:#c00a12;--scr:#f4f0e0;--ink:#1a1a2e;--gold:#ffcc33;--grn:#3fa36b}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%}
-body{background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif;display:flex;justify-content:center;padding:14px}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 Montserrat,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 14px 18px}
 .px{font-family:'Press Start 2P',monospace}
-.gb{width:100%;max-width:520px;background:var(--scr);border:4px solid var(--ink);border-radius:14px;box-shadow:0 6px 0 #0d1530;padding:18px;min-height:calc(100vh - 28px);display:flex;flex-direction:column}
+/* Barra de marca: Consultorio Jurídico + Departamento de Derecho */
+.brand{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand .cons{flex:none;background:#fff;border:3px solid var(--ink);border-radius:8px;box-shadow:0 3px 0 var(--ink);padding:2px 6px}
+.brand .cons img{display:block;width:128px;height:38px;object-fit:contain}
+.brand .dep{display:block;width:min(230px,54vw);aspect-ratio:5/1;object-fit:contain}
+.gb{width:100%;max-width:520px;background:var(--scr);border:4px solid var(--ink);border-radius:14px;box-shadow:0 6px 0 var(--deep);padding:18px;min-height:calc(100vh - 92px);display:flex;flex-direction:column}
 .v{display:none;flex:1;flex-direction:column;gap:14px}.v.on{display:flex}
-h1{font-size:18px;line-height:1.6;margin:0}h2{font-size:12px;line-height:1.8;margin:0}
+h1{font-size:22px;line-height:1.5;margin:0;color:var(--red);text-shadow:3px 3px 0 var(--gold)}h2{font-size:12px;line-height:1.8;margin:0}
+.kick{font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--red)}
 .box{background:#fff;border:4px solid var(--ink);border-radius:8px;padding:14px;position:relative}
 .box.tap:after{content:'▼';position:absolute;right:10px;bottom:4px;font-size:12px;animation:b 1s infinite}@keyframes b{50%{opacity:0}}
 input,textarea{width:100%;font:inherit;border:4px solid var(--ink);border-radius:8px;padding:12px;background:#fff}
 textarea{min-height:70px;font-size:15px}
 button{font-family:'Press Start 2P',monospace;font-size:11px;line-height:1.6;cursor:pointer;border:4px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink);padding:14px;box-shadow:0 4px 0 var(--ink);text-align:left}
 button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}button:disabled{opacity:.4}
-button:focus-visible{outline:3px solid #e4404f;outline-offset:2px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .go{background:var(--gold);text-align:center;margin-top:auto}
 .roles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .role{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:10px 6px;font-size:9px}
 .role.sel{background:var(--gold)}
 .role img{height:110px;width:auto}
-.op{font-family:system-ui,sans-serif;font-size:16px;font-weight:600}.op.sel{background:var(--gold)}
-.bar{height:12px;border:3px solid var(--ink);border-radius:6px;background:#fff;overflow:hidden}.bar i{display:block;height:100%;background:var(--grn);transition:width .3s}
+.op{font-family:Montserrat,system-ui,sans-serif;font-size:16px;font-weight:600}.op.sel{background:var(--gold)}
+.bar{height:12px;border:3px solid var(--ink);border-radius:6px;background:#fff;overflow:hidden}.bar i{display:block;height:100%;background:var(--red);transition:width .3s}
 .who{display:flex;align-items:center;gap:10px}.who img{height:56px;width:auto}
 .hero{display:flex;justify-content:center;gap:6px;align-items:flex-end}.hero img{height:84px}
 .lens{font-size:14px;font-weight:700;color:var(--pc,#3b3b5c)}
@@ -32,12 +39,20 @@ button:focus-visible{outline:3px solid #e4404f;outline-offset:2px}
 .papel .ico{font-size:34px;line-height:1}.papel.sel{background:var(--gold)}
 .tag{display:inline-block;font:9px 'Press Start 2P',monospace;padding:6px 8px;border:3px solid var(--ink);border-radius:6px;color:#fff;background:var(--pc)}
 .mut{font-size:14px;color:#555}
-.ans{border-left:8px solid var(--grn)}
+.ans{border-top:10px solid var(--grn)}
+.sello{display:flex;align-items:center;gap:12px;margin-top:auto;padding-top:6px}
+.sello img{width:150px;height:44px;object-fit:contain;background:#fff;border:3px solid var(--ink);border-radius:8px;padding:2px 6px}
+.sello span{font-size:12px;color:#555;line-height:1.4}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
+<header class="brand">
+  <div class="cons"><img src="logo-consultorio-blanco.jpg" alt="Consultorio Jurídico y Centro de Conciliación"></div>
+  <img class="dep" src="logo-derecho.jpg" alt="Universidad de la Costa · Departamento de Derecho y Ciencias Políticas">
+</header>
 <div class="gb">
 
 <section class="v on" id="v-start">
+  <div class="kick">FACULTAD DE DERECHO · SIMULACIÓN DE JUICIO</div>
   <h1 class="px">CASO<br>REVIVIR</h1>
   <div class="hero"><img src="preinscrito.png" alt=""><img src="preinscrita.png" alt=""><img src="madre.png" alt=""><img src="padre.png" alt=""></div>
   <div class="box tap">¡Hola! Bienvenido a la Facultad de Derecho. Hoy vas a ponerte en los zapatos de quien tiene que decidir un caso de la vida real.</div>
@@ -87,11 +102,13 @@ button:focus-visible{outline:3px solid #e4404f;outline-offset:2px}
   <div class="box" id="end-msg">Enviando tus respuestas…</div>
   <button class="go" id="b-retry" hidden>REINTENTAR ENVÍO</button>
   <div class="box mut">Mira la pantalla principal: vamos a comentar lo que respondió la sala.<br><br>Este caso toca temas sensibles. Si tú o alguien cercano necesita apoyo emocional en Colombia: línea 192, opción 4. En emergencias: 123.</div>
+  <div class="sello"><img src="logo-consultorio-blanco.jpg" alt="Consultorio Jurídico y Centro de Conciliación"><span>Una actividad del Consultorio Jurídico y Centro de Conciliación · Universidad de la Costa</span></div>
 </section>
 </div>
 
 <script src="config.js"></script>
 <script src="caso.js"></script>
+<script>document.querySelectorAll('img').forEach(i=>{const f=i.getAttribute('src');if(window.IMG&&IMG[f])i.src=IMG[f]})</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SESION=(new URLSearchParams(location.search).get('s')||'demo').slice(0,40);
@@ -107,7 +124,7 @@ const PQ=i=>Q[i].p[S.papel];
 // Roles
 ROLES.forEach(r=>{const b=document.createElement('button');b.className='role';b.dataset.r=r.id;
  b.innerHTML=`<img src="${r.img}" alt=""><span>${r.id.toUpperCase()}</span>`;
- b.onclick=()=>{S.rol=r.id;save();document.querySelectorAll('.role').forEach(x=>x.classList.toggle('sel',x===b));$('role-msg').textContent=r.txt;$('b-role').disabled=false};
+ b.onclick=()=>{S.rol=r.id;save();document.querySelectorAll('.role').forEach(x=>x.classList.toggle('sel',x===b));$('role-msg').textContent=r.txt||(r.grupo==='est'?'Verás el caso como futuro estudiante de Derecho.':'Verás el caso como una familia que confía a su hijo a una institución.');$('b-role').disabled=false};
  $('roles').appendChild(b)});
 
 function show(v){document.querySelectorAll('.v').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));S.step=v;save();scrollTo(0,0);
