@@ -19,6 +19,15 @@ nav button{font-family:'Press Start 2P',monospace;font-size:11px;padding:10px 14
 nav button.on{background:var(--gold)}
 nav button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 nav .st{font-size:13px;color:#c9cce0}
+nav .sep{width:2px;height:26px;background:#4a4a6a;margin:0 6px}
+nav button.tool{font-size:10px}nav button.dng,dialog button.dng{background:#ffd2d2}
+dialog{border:4px solid var(--ink);border-radius:12px;background:var(--scr);color:var(--ink);padding:20px;width:min(460px,92vw);box-shadow:0 8px 0 var(--deep)}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog h3{font:12px/1.7 'Press Start 2P',monospace;margin:0 0 10px;color:var(--red)}
+dialog input{width:100%;font:inherit;border:4px solid var(--ink);border-radius:8px;padding:10px;margin:8px 0;background:#fff}
+dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}
+dialog button{font-family:'Press Start 2P',monospace;font-size:11px;padding:12px 14px;border:4px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer}
+dialog button:disabled{opacity:.5}#dlg-msg{min-height:1.4em;font-weight:700;margin:4px 0 0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 
@@ -104,14 +113,26 @@ nav .st{font-size:13px;color:#c9cce0}
 
 <nav>
   <button class="on" data-v="v-qr">QR</button><button data-v="v-an">ANALÍTICA</button><button data-v="v-vid">VIDEO</button>
+  <span class="sep"></span>
+  <button class="tool" id="b-xlsx" title="Descargar Excel con nombres, roles y respuestas">⬇ EXCEL</button><button class="tool" id="b-csv" title="Descargar CSV">⬇ CSV</button><button class="tool dng" id="b-del" title="Borrar los datos de esta sesión">🗑 BORRAR</button>
   <span class="st" id="st">Conectando…</span>
 </nav>
+
+<dialog id="dlg" aria-labelledby="dlg-h">
+  <h3 id="dlg-h">🗑 BORRAR DATOS DE PRUEBA</h3>
+  <p id="dlg-t"></p>
+  <label for="dlg-clave" style="font-weight:700">Clave de borrado</label>
+  <input id="dlg-clave" type="password" autocomplete="off">
+  <p id="dlg-msg" role="status"></p>
+  <div class="row"><button type="button" id="dlg-no">CANCELAR</button><button type="button" class="dng" id="dlg-si">BORRAR</button></div>
+</dialog>
 
 <script src="config.js"></script>
 <script src="caso.js"></script>
 <script>document.querySelectorAll('img').forEach(i=>{const f=i.getAttribute('src');if(window.IMG&&IMG[f])i.src=IMG[f]})</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
 const P=new URLSearchParams(location.search);
 const SESION=(P.get('s')||'demo').slice(0,40), DEMO=P.has('demo');
@@ -129,8 +150,8 @@ function drawQR(){$('qr').innerHTML='';const side=Math.round(Math.min(440,innerH
 drawQR();
 
 // Pestañas
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
- document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+document.querySelectorAll('nav button[data-v]').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('nav button[data-v]').forEach(x=>x.classList.toggle('on',x===b));
  document.querySelectorAll('.v').forEach(v=>v.classList.toggle('on',v.id===b.dataset.v));
  if(b.dataset.v!=='v-vid')$('vid').pause()});
 $('vid').onerror=()=>{$('vid').hidden=true;$('novid').hidden=false};
@@ -202,6 +223,55 @@ async function load(){
   const {data,error}=await db.from(SB_TABLE).select('*').eq('sesion',SESION).order('created_at',{ascending:true}).limit(1000);
   if(error)throw error;render(data);$('st').textContent='En vivo · sesión '+SESION+' · '+new Date().toLocaleTimeString('es-CO')}
  catch(e){console.error(e);$('st').textContent='Sin conexión con la base de datos: '+(e.message||e)}}
+
+// ---------- Exportar ----------
+const fechaDe=r=>(r.created_at?new Date(r.created_at):new Date()).toLocaleString('es-CO');
+const optTxt=(r,i)=>{const q=Q[i].p[r.papel],v=val(r,i);return q&&v!=null&&q.o[v]!=null?q.o[v]:''};
+const sugerida=(r,i)=>{const q=Q[i].p[r.papel];return q&&q.c>=0?q.o[q.c]:'(pregunta abierta)'};
+const coincide=(r,i)=>{const q=Q[i].p[r.papel];if(!q||val(r,i)==null)return '';return q.c<0?'Abierta':(val(r,i)===q.c?'Sí':'No')};
+const num=x=>x==null?'':Math.round(x*100);
+function tablas(rows){
+ const h1=['Fecha','Sesión','Nombre','Personaje','Papel','% coincide con la ley'];
+ Q.forEach((q,i)=>h1.push(`P${i+1} ${q.corto}: respuesta`,`P${i+1} ¿coincide?`,`P${i+1} por qué`));
+ const part=[h1,...rows.map(r=>{const f=[fechaDe(r),SESION,r.nombre,r.rol,r.papel||'',num(rateAll([r]))];Q.forEach((q,i)=>f.push(optTxt(r,i),coincide(r,i),r['j'+(i+1)]||''));return f})];
+ const det=[['Fecha','Sesión','Nombre','Personaje','Papel','N.º','Tema','Pregunta que vio','Respuesta','Respuesta sugerida','¿Coincide?','Por qué']];
+ rows.forEach(r=>Q.forEach((q,i)=>{const pq=q.p[r.papel]||{};det.push([fechaDe(r),SESION,r.nombre,r.rol,r.papel||'',i+1,q.t,pq.q||'',optTxt(r,i),sugerida(r,i),coincide(r,i),r['j'+(i+1)]||''])}));
+ const por=id=>rows.filter(r=>r.papel===id);
+ const res=[['Resumen de la sesión',SESION],['Participantes',rows.length],['% de coincidencia con la ley (global)',num(rateAll(rows))],[],
+  ['% que coincide con la ley por tema y papel','','','','',''],['Tema',...PAPELES.map(p=>p.id),'Todos']];
+ Q.forEach((q,i)=>res.push([`${i+1}. ${q.corto}`,...PAPELES.map(p=>num(rate(por(p.id),i))),num(rate(rows,i))]));
+ res.push(['Los temas abiertos (sin respuesta única) quedan vacíos en la tabla anterior.'],[],['Participantes por personaje','Cantidad'],...ROLES.map(r=>[r.id,rows.filter(x=>x.rol===r.id).length]),[],['Participantes por papel','Cantidad','% coincide con la ley'],...PAPELES.map(p=>[p.id,por(p.id).length,num(rateAll(por(p.id)))]),[]);
+ const jz=rows.filter(r=>r.papel==='Juez'&&val(r,5)!=null),qj=Q[5].p['Juez'];
+ res.push(['Veredicto de los jueces','Votos'],...qj.o.map((o,k)=>[o,jz.filter(r=>val(r,5)===k).length]));
+ return {part,det,res}}
+const csvCell=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+const nombreArchivo=ext=>`revivir_${SESION}_${new Date().toISOString().slice(0,10)}.${ext}`;
+function bajar(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+let avT;const aviso=m=>{$('st').textContent=m;clearTimeout(avT);avT=setTimeout(load,3000)};
+$('b-xlsx').onclick=()=>{if(!ROWS.length)return aviso('No hay respuestas para exportar todavía');
+ if(!window.XLSX)return aviso('No cargó el generador de Excel: usa el botón CSV');
+ const t=tablas(ROWS),wb=XLSX.utils.book_new();
+ const wp=[18,10,16,16,10,12];Q.forEach(()=>wp.push(34,10,40));
+ [['Participantes',t.part,wp],['Detalle',t.det,[18,10,16,16,10,5,20,50,45,45,10,45]],['Resumen',t.res,[46,14,14,14,14,14]]].forEach(([n,a,w])=>{const ws=XLSX.utils.aoa_to_sheet(a);ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,n)});
+ XLSX.writeFile(wb,nombreArchivo('xlsx'));aviso('Excel descargado')};
+$('b-csv').onclick=()=>{if(!ROWS.length)return aviso('No hay respuestas para exportar todavía');
+ const txt='﻿'+tablas(ROWS).det.map(f=>f.map(csvCell).join(';')).join('\r\n');
+ bajar(new Blob([txt],{type:'text/csv;charset=utf-8'}),nombreArchivo('csv'));aviso('CSV descargado')};
+
+// ---------- Borrar datos de la sesión ----------
+const getDb=()=>{if(!window.supabase)throw new Error('No cargó Supabase');return db=db||supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false}})};
+$('b-del').onclick=()=>{if(DEMO)return aviso('Modo demo: no hay datos reales que borrar');
+ $('dlg-t').textContent=`Se borrarán las ${ROWS.length} respuestas de la sesión «${SESION}». No se puede deshacer: descarga el Excel antes si quieres conservarlas.`;
+ $('dlg-clave').value='';$('dlg-msg').textContent='';$('dlg').showModal();$('dlg-clave').focus()};
+$('dlg-no').onclick=()=>$('dlg').close();
+$('dlg-clave').onkeydown=e=>{if(e.key==='Enter')$('dlg-si').click()};
+$('dlg-si').onclick=async()=>{const clave=$('dlg-clave').value;if(!clave){$('dlg-msg').textContent='Escribe la clave.';return}
+ $('dlg-si').disabled=true;$('dlg-msg').textContent='Borrando…';
+ try{const {data,error}=await getDb().rpc('revivir_borrar_sesion',{p_sesion:SESION,p_clave:clave});if(error)throw error;
+  $('dlg').close();render([]);aviso(`Se borraron ${data} respuestas de la sesión ${SESION}`)}
+ catch(e){const m=e.message||String(e);$('dlg-msg').textContent=/incorrecta/i.test(m)?'Clave incorrecta.':'No se pudo borrar: '+m}
+ $('dlg-si').disabled=false};
+
 render([]);load();setInterval(load,4000);
 </script>
 </body></html>
